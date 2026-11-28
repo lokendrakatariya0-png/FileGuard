@@ -1,0 +1,606 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileGuard | Security Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1120;
+            color: #e5e7eb;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: #60a5fa;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-top: 6px;
+        }
+
+        .active {
+            color: #4ade80;
+            background: #123524;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .card h3 {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+
+        .number {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .blue { color: #60a5fa; }
+        .red { color: #f87171; }
+        .orange { color: #fbbf24; }
+        .green { color: #4ade80; }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        button {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .scan-btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .baseline-btn {
+            background: #263449;
+            color: white;
+            border: 1px solid #475569;
+        }
+
+        button:hover:not(:disabled) {
+            opacity: 0.85;
+        }
+
+        .panel {
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            font-size: 19px;
+            margin-bottom: 18px;
+        }
+
+        .event {
+            background: #0d1728;
+            border-left: 4px solid #64748b;
+            border-radius: 6px;
+            padding: 14px;
+            margin-bottom: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .event strong {
+            margin-right: 5px;
+        }
+
+        .event-time {
+            display: block;
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .history-item {
+            color: #cbd5e1;
+            background: #0d1728;
+            padding: 11px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .system-info p {
+            color: #cbd5e1;
+            margin: 12px 0;
+        }
+
+        .muted {
+            color: #94a3b8;
+        }
+
+        .message {
+            color: #94a3b8;
+            padding: 12px 0;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            padding: 20px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 800px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <div>
+            <h1>🛡️ FileGuard</h1>
+            <p class="subtitle">File Integrity Monitoring System</p>
+        </div>
+
+        <div class="active">
+            ● Automatic Monitoring Active
+        </div>
+    </header>
+
+    <section class="stats">
+
+        <div class="card">
+            <h3>Total Monitored Files</h3>
+            <div class="number blue" id="totalFiles">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Modified Files</h3>
+            <div class="number red" id="modifiedFiles">0</div>
+        </div>
+
+        <div class="card">
+            <h3>New Files</h3>
+            <div class="number orange" id="newFiles">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Deleted Files</h3>
+            <div class="number green" id="deletedFiles">0</div>
+        </div>
+
+    </section>
+
+    <div class="actions">
+        <button class="scan-btn" id="scanButton" onclick="scanFiles()">
+            🔍 Scan Now
+        </button>
+
+        <button class="baseline-btn" onclick="createBaseline()">
+            Create Baseline
+        </button>
+    </div>
+
+    <section class="panel">
+        <h2>Security Events</h2>
+        <div style="margin-bottom: 15px;">
+    <label for="severityFilter">Filter Events: </label>
+
+    <select id="severityFilter"
+            onchange="filterEvents()"
+            style="padding: 9px; background: #0d1728;
+                   color: white; border: 1px solid #475569;
+                   border-radius: 6px;">
+
+        <option value="ALL">All Events</option>
+        <option value="HIGH">High Risk</option>
+        <option value="MEDIUM">Medium Risk</option>
+        <option value="SAFE">Safe Events</option>
+
+    </select>
+</div>
+        <div id="events">
+            <p class="message">Loading security events...</p>
+        </div>
+
+        <p class="muted" id="scanTime">Last scan: Waiting...</p>
+    </section>
+
+
+<section class="panel">
+    <h2>📁 Monitored Files</h2>
+
+    <p class="muted" id="fileCount">Loading files...</p>
+
+    <div style="overflow-x: auto; margin-top: 15px;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="color: #60a5fa; border-bottom: 1px solid #475569;">
+                    <th style="padding: 12px;">File Name</th>
+                    <th style="padding: 12px;">SHA-256 Hash</th>
+                </tr>
+            </thead>
+
+            <tbody id="fileList">
+                <tr>
+                    <td colspan="2" style="padding: 12px;">
+                        Loading...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
+    <section class="panel">
+        <h2>Security Event History</h2>
+        <div id="history">
+            <p class="message">Loading event history...</p>
+        </div>
+    </section>
+
+    <section class="panel system-info">
+        <h2>System Information</h2>
+
+        <p>Monitoring Folder: <strong>monitored_files</strong></p>
+        <p>Hash Algorithm: <strong>SHA-256</strong></p>
+        <p>Detection: <strong>Modified, New and Deleted Files</strong></p>
+        <p>Automatic Scan Interval: <strong>10 Seconds</strong></p>
+    </section>
+
+    <footer>
+        FileGuard | File Integrity Monitoring System
+    </footer>
+
+</div>
+
+<script>
+
+let allEvents = [];
+
+function filterEvents() {
+    const selected = document.getElementById("severityFilter").value;
+    const eventsContainer = document.getElementById("events");
+
+    eventsContainer.replaceChildren();
+
+    const filteredEvents = selected === "ALL"
+        ? allEvents
+        : allEvents.filter(event => event.severity === selected);
+
+    if (filteredEvents.length === 0) {
+        eventsContainer.textContent = "No events found for this filter.";
+        return;
+    }
+
+    filteredEvents.forEach(event => {
+        const item = document.createElement("div");
+        item.className = "event";
+
+        const severity = document.createElement("strong");
+        severity.textContent = "[" + event.severity + "] ";
+
+        const message = document.createElement("span");
+        message.textContent = event.event + " - " + event.file;
+
+        const time = document.createElement("span");
+        time.className = "event-time";
+        time.textContent = "Event Time: " + (event.timestamp || "Unavailable");
+
+        item.appendChild(severity);
+        item.appendChild(message);
+        item.appendChild(time);
+
+        if (event.severity === "HIGH") {
+            item.style.borderLeftColor = "#ef4444";
+            severity.style.color = "#f87171";
+        } else if (event.severity === "MEDIUM") {
+            item.style.borderLeftColor = "#f59e0b";
+            severity.style.color = "#fbbf24";
+        } else {
+            item.style.borderLeftColor = "#22c55e";
+            severity.style.color = "#4ade80";
+        }
+
+        eventsContainer.appendChild(item);
+    });
+}
+
+
+    let scanInProgress = false;
+
+async function loadMonitoredFiles() {
+    const fileList = document.getElementById("fileList");
+    const fileCount = document.getElementById("fileCount");
+
+    try {
+        const response = await fetch("/api/files");
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Could not load files");
+        }
+
+        fileList.replaceChildren();
+
+        fileCount.textContent =
+            "Total monitored files: " + data.total_files;
+
+        if (data.files.length === 0) {
+            fileList.textContent = "No monitored files found.";
+            return;
+        }
+
+        data.files.forEach(file => {
+            const row = document.createElement("tr");
+            row.style.borderBottom = "1px solid #263449";
+
+            const name = document.createElement("td");
+            name.style.padding = "12px";
+            name.textContent = file.name;
+
+            const hash = document.createElement("td");
+            hash.style.padding = "12px";
+            hash.style.color = "#4ade80";
+            hash.style.fontSize = "12px";
+            hash.style.overflowWrap = "anywhere";
+            hash.textContent = file.sha256;
+
+            row.appendChild(name);
+            row.appendChild(hash);
+
+            fileList.appendChild(row);
+        });
+
+    } catch (error) {
+        fileCount.textContent = "Unable to load monitored files.";
+        fileList.textContent = error.message;
+    }
+}
+
+
+    async function loadStatus() {
+        try {
+            const response = await fetch("/api/status");
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not load status");
+            }
+
+            document.getElementById("totalFiles").textContent =
+                data.total_files;
+
+            document.getElementById("modifiedFiles").textContent =
+                data.modified.length;
+
+            document.getElementById("newFiles").textContent =
+                data.added.length;
+
+            document.getElementById("deletedFiles").textContent =
+                data.deleted.length;
+
+        } catch (error) {
+            console.error("Status error:", error);
+        }
+    }
+
+
+    async function loadHistory() {
+        const history = document.getElementById("history");
+
+        try {
+            const response = await fetch("/api/history");
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "History unavailable");
+            }
+
+            history.replaceChildren();
+
+            if (!data.events || data.events.length === 0) {
+                history.textContent = "No security events recorded.";
+                return;
+            }
+
+            data.events.forEach(event => {
+                const item = document.createElement("div");
+                item.className = "history-item";
+                item.textContent = event;
+                history.appendChild(item);
+            });
+
+        } catch (error) {
+            history.textContent = "Could not load event history.";
+            console.error("History error:", error);
+        }
+    }
+
+
+    async function scanFiles() {
+        if (scanInProgress) {
+            return;
+        }
+
+        scanInProgress = true;
+
+        const button = document.getElementById("scanButton");
+        const events = document.getElementById("events");
+
+        button.disabled = true;
+        button.textContent = "Scanning...";
+
+        try {
+            const response = await fetch("/api/scan", {
+                method: "POST"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Scan failed");
+            }
+
+            events.replaceChildren();
+            allEvents = data.events;
+
+            data.events.forEach(event => {
+
+                const item = document.createElement("div");
+                item.className = "event";
+
+                const severity = document.createElement("strong");
+                severity.textContent = "[" + event.severity + "] ";
+
+                const message = document.createElement("span");
+                message.textContent =
+                    event.event + " - " + event.file;
+
+                const time = document.createElement("span");
+                time.className = "event-time";
+                time.textContent =
+                    "Event Time: " +
+                    (event.timestamp || data.scan_time || "Unavailable");
+
+                item.appendChild(severity);
+                item.appendChild(message);
+                item.appendChild(time);
+
+                if (event.severity === "HIGH") {
+                    item.style.borderLeftColor = "#ef4444";
+                    severity.style.color = "#f87171";
+                } else if (event.severity === "MEDIUM") {
+                    item.style.borderLeftColor = "#f59e0b";
+                    severity.style.color = "#fbbf24";
+                } else {
+                    item.style.borderLeftColor = "#22c55e";
+                    severity.style.color = "#4ade80";
+                }
+
+                events.appendChild(item);
+            });
+
+            document.getElementById("scanTime").textContent =
+                "Last scan: " + data.scan_time;
+
+            await loadStatus();
+            await loadHistory();
+
+        } catch (error) {
+            events.textContent = "Scan error: " + error.message;
+            console.error("Scan error:", error);
+
+        } finally {
+            scanInProgress = false;
+            button.disabled = false;
+            button.textContent = "🔍 Scan Now";
+        }
+    }
+
+
+    async function createBaseline() {
+
+        if (!confirm("Create a new baseline for current files?")) {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/baseline", {
+                method: "POST"
+            });
+
+            const data = await response.json();
+
+            alert(data.message || "Baseline created");
+
+            await loadStatus();
+            await loadHistory();
+
+        } catch (error) {
+            alert("Error: " + error.message);
+        }
+    }
+
+
+    // Load dashboard when page opens
+    scanFiles();
+    loadHistory();
+    loadMonitoredFiles();
+
+    // Automatically scan every 10 seconds
+    setInterval(scanFiles, 10000);
+
+</script>
+
+</body>
+</html>
