@@ -251,22 +251,24 @@
 
     <section class="panel">
         <h2>Security Events</h2>
+
         <div style="margin-bottom: 15px;">
-    <label for="severityFilter">Filter Events: </label>
+            <label for="severityFilter">Filter Events: </label>
 
-    <select id="severityFilter"
-            onchange="filterEvents()"
-            style="padding: 9px; background: #0d1728;
-                   color: white; border: 1px solid #475569;
-                   border-radius: 6px;">
+            <select id="severityFilter"
+                    onchange="filterEvents()"
+                    style="padding: 9px; background: #0d1728;
+                    color: white; border: 1px solid #475569;
+                    border-radius: 6px;">
 
-        <option value="ALL">All Events</option>
-        <option value="HIGH">High Risk</option>
-        <option value="MEDIUM">Medium Risk</option>
-        <option value="SAFE">Safe Events</option>
+                <option value="ALL">All Events</option>
+                <option value="HIGH">High Risk</option>
+                <option value="MEDIUM">Medium Risk</option>
+                <option value="SAFE">Safe Events</option>
 
-    </select>
-</div>
+            </select>
+        </div>
+
         <div id="events">
             <p class="message">Loading security events...</p>
         </div>
@@ -274,35 +276,34 @@
         <p class="muted" id="scanTime">Last scan: Waiting...</p>
     </section>
 
+    <section class="panel">
+        <h2>📁 Monitored Files</h2>
 
-<section class="panel">
-    <h2>📁 Monitored Files</h2>
+        <p class="muted" id="fileCount">Loading files...</p>
 
-    <p class="muted" id="fileCount">Loading files...</p>
+        <div style="overflow-x: auto; margin-top: 15px;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="color: #60a5fa; border-bottom: 1px solid #475569;">
+                        <th style="padding: 12px;">File Name</th>
+                        <th style="padding: 12px;">SHA-256 Hash</th>
+                    </tr>
+                </thead>
 
-    <div style="overflow-x: auto; margin-top: 15px;">
-        <table style="width: 100%; border-collapse: collapse; text-align: left;">
-            <thead>
-                <tr style="color: #60a5fa; border-bottom: 1px solid #475569;">
-                    <th style="padding: 12px;">File Name</th>
-                    <th style="padding: 12px;">SHA-256 Hash</th>
-                </tr>
-            </thead>
-
-            <tbody id="fileList">
-                <tr>
-                    <td colspan="2" style="padding: 12px;">
-                        Loading...
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
-
+                <tbody id="fileList">
+                    <tr>
+                        <td colspan="2" style="padding: 12px;">
+                            Loading...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     <section class="panel">
         <h2>Security Event History</h2>
+
         <div id="history">
             <p class="message">Loading event history...</p>
         </div>
@@ -326,23 +327,23 @@
 <script>
 
 let allEvents = [];
+let scanInProgress = false;
 
-function filterEvents() {
-    const selected = document.getElementById("severityFilter").value;
-    const eventsContainer = document.getElementById("events");
 
-    eventsContainer.replaceChildren();
+// Display security events
 
-    const filteredEvents = selected === "ALL"
-        ? allEvents
-        : allEvents.filter(event => event.severity === selected);
+function displayEvents(events) {
 
-    if (filteredEvents.length === 0) {
-        eventsContainer.textContent = "No events found for this filter.";
+    const container = document.getElementById("events");
+    container.replaceChildren();
+
+    if (!events || events.length === 0) {
+        container.textContent = "No security events found.";
         return;
     }
 
-    filteredEvents.forEach(event => {
+    events.forEach(event => {
+
         const item = document.createElement("div");
         item.className = "event";
 
@@ -354,7 +355,8 @@ function filterEvents() {
 
         const time = document.createElement("span");
         time.className = "event-time";
-        time.textContent = "Event Time: " + (event.timestamp || "Unavailable");
+        time.textContent = "Event Time: " +
+            (event.timestamp || "Unavailable");
 
         item.appendChild(severity);
         item.appendChild(message);
@@ -371,18 +373,35 @@ function filterEvents() {
             severity.style.color = "#4ade80";
         }
 
-        eventsContainer.appendChild(item);
+        container.appendChild(item);
     });
 }
 
 
-    let scanInProgress = false;
+// Filter security events
+
+function filterEvents() {
+
+    const selected =
+        document.getElementById("severityFilter").value;
+
+    const filteredEvents = selected === "ALL"
+        ? allEvents
+        : allEvents.filter(event => event.severity === selected);
+
+    displayEvents(filteredEvents);
+}
+
+
+// Load monitored files
 
 async function loadMonitoredFiles() {
+
     const fileList = document.getElementById("fileList");
     const fileCount = document.getElementById("fileCount");
 
     try {
+
         const response = await fetch("/api/files");
         const data = await response.json();
 
@@ -395,12 +414,13 @@ async function loadMonitoredFiles() {
         fileCount.textContent =
             "Total monitored files: " + data.total_files;
 
-        if (data.files.length === 0) {
+        if (!data.files || data.files.length === 0) {
             fileList.textContent = "No monitored files found.";
             return;
         }
 
         data.files.forEach(file => {
+
             const row = document.createElement("tr");
             row.style.borderBottom = "1px solid #263449";
 
@@ -422,183 +442,197 @@ async function loadMonitoredFiles() {
         });
 
     } catch (error) {
+
         fileCount.textContent = "Unable to load monitored files.";
         fileList.textContent = error.message;
+
+        console.error("File loading error:", error);
     }
 }
 
 
-    async function loadStatus() {
-        try {
-            const response = await fetch("/api/status");
-            const data = await response.json();
+// Load dashboard statistics
 
-            if (!response.ok) {
-                throw new Error(data.error || "Could not load status");
-            }
+async function loadStatus() {
 
-            document.getElementById("totalFiles").textContent =
-                data.total_files;
+    try {
 
-            document.getElementById("modifiedFiles").textContent =
-                data.modified.length;
+        const response = await fetch("/api/status");
+        const data = await response.json();
 
-            document.getElementById("newFiles").textContent =
-                data.added.length;
-
-            document.getElementById("deletedFiles").textContent =
-                data.deleted.length;
-
-        } catch (error) {
-            console.error("Status error:", error);
+        if (!response.ok) {
+            throw new Error(data.error || "Could not load status");
         }
+
+        document.getElementById("totalFiles").textContent =
+            data.total_files;
+
+        document.getElementById("modifiedFiles").textContent =
+            data.modified.length;
+
+        document.getElementById("newFiles").textContent =
+            data.added.length;
+
+        document.getElementById("deletedFiles").textContent =
+            data.deleted.length;
+
+    } catch (error) {
+
+        console.error("Status error:", error);
     }
+}
 
 
-    async function loadHistory() {
-        const history = document.getElementById("history");
+// Load security event history
 
-        try {
-            const response = await fetch("/api/history");
-            const data = await response.json();
+async function loadHistory() {
 
-            if (!response.ok) {
-                throw new Error(data.error || "History unavailable");
-            }
+    const history = document.getElementById("history");
 
-            history.replaceChildren();
+    try {
 
-            if (!data.events || data.events.length === 0) {
-                history.textContent = "No security events recorded.";
-                return;
-            }
+        const response = await fetch("/api/history");
+        const data = await response.json();
 
-            data.events.forEach(event => {
-                const item = document.createElement("div");
-                item.className = "history-item";
-                item.textContent = event;
-                history.appendChild(item);
-            });
-
-        } catch (error) {
-            history.textContent = "Could not load event history.";
-            console.error("History error:", error);
+        if (!response.ok) {
+            throw new Error(data.error || "History unavailable");
         }
-    }
 
+        history.replaceChildren();
 
-    async function scanFiles() {
-        if (scanInProgress) {
+        if (!data.events || data.events.length === 0) {
+            history.textContent = "No security events recorded.";
             return;
         }
 
-        scanInProgress = true;
+        data.events.forEach(event => {
 
-        const button = document.getElementById("scanButton");
-        const events = document.getElementById("events");
+            const item = document.createElement("div");
+            item.className = "history-item";
+            item.textContent = event;
 
-        button.disabled = true;
-        button.textContent = "Scanning...";
+            history.appendChild(item);
+        });
 
-        try {
-            const response = await fetch("/api/scan", {
-                method: "POST"
-            });
+    } catch (error) {
 
-            const data = await response.json();
+        history.textContent = "Could not load event history.";
+        console.error("History error:", error);
+    }
+}
 
-            if (!response.ok) {
-                throw new Error(data.error || "Scan failed");
-            }
 
-            events.replaceChildren();
-            allEvents = data.events;
+// Scan monitored files
 
-            data.events.forEach(event => {
+async function scanFiles() {
 
-                const item = document.createElement("div");
-                item.className = "event";
-
-                const severity = document.createElement("strong");
-                severity.textContent = "[" + event.severity + "] ";
-
-                const message = document.createElement("span");
-                message.textContent =
-                    event.event + " - " + event.file;
-
-                const time = document.createElement("span");
-                time.className = "event-time";
-                time.textContent =
-                    "Event Time: " +
-                    (event.timestamp || data.scan_time || "Unavailable");
-
-                item.appendChild(severity);
-                item.appendChild(message);
-                item.appendChild(time);
-
-                if (event.severity === "HIGH") {
-                    item.style.borderLeftColor = "#ef4444";
-                    severity.style.color = "#f87171";
-                } else if (event.severity === "MEDIUM") {
-                    item.style.borderLeftColor = "#f59e0b";
-                    severity.style.color = "#fbbf24";
-                } else {
-                    item.style.borderLeftColor = "#22c55e";
-                    severity.style.color = "#4ade80";
-                }
-
-                events.appendChild(item);
-            });
-
-            document.getElementById("scanTime").textContent =
-                "Last scan: " + data.scan_time;
-
-            await loadStatus();
-            await loadHistory();
-
-        } catch (error) {
-            events.textContent = "Scan error: " + error.message;
-            console.error("Scan error:", error);
-
-        } finally {
-            scanInProgress = false;
-            button.disabled = false;
-            button.textContent = "🔍 Scan Now";
-        }
+    if (scanInProgress) {
+        return;
     }
 
+    scanInProgress = true;
 
-    async function createBaseline() {
+    const button = document.getElementById("scanButton");
+    const events = document.getElementById("events");
 
-        if (!confirm("Create a new baseline for current files?")) {
-            return;
+    button.disabled = true;
+    button.textContent = "Scanning...";
+
+    try {
+
+        const response = await fetch("/api/scan", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Scan failed");
         }
 
-        try {
-            const response = await fetch("/api/baseline", {
-                method: "POST"
-            });
+        allEvents = data.events || [];
 
-            const data = await response.json();
+        filterEvents();
 
-            alert(data.message || "Baseline created");
+        document.getElementById("scanTime").textContent =
+            "Last scan: " + data.scan_time;
 
-            await loadStatus();
-            await loadHistory();
+        // Refresh all dashboard sections after scanning
 
-        } catch (error) {
-            alert("Error: " + error.message);
-        }
+        await loadStatus();
+        await loadHistory();
+        await loadMonitoredFiles();
+
+    } catch (error) {
+
+        events.textContent = "Scan error: " + error.message;
+        console.error("Scan error:", error);
+
+    } finally {
+
+        scanInProgress = false;
+        button.disabled = false;
+        button.textContent = "🔍 Scan Now";
+    }
+}
+
+
+// Create a new baseline
+
+async function createBaseline() {
+
+    if (!confirm("Create a new baseline for current files?")) {
+        return;
     }
 
+    try {
 
-    // Load dashboard when page opens
-    scanFiles();
-    loadHistory();
-    loadMonitoredFiles();
+        const response = await fetch("/api/baseline", {
+            method: "POST"
+        });
 
-    // Automatically scan every 10 seconds
-    setInterval(scanFiles, 10000);
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Baseline creation failed");
+        }
+
+        alert(data.message || "Baseline created successfully");
+
+        // Refresh all dashboard sections after baseline creation
+
+        await loadStatus();
+        await loadHistory();
+        await loadMonitoredFiles();
+
+    } catch (error) {
+
+        alert("Error: " + error.message);
+        console.error("Baseline error:", error);
+    }
+}
+
+
+// Initial dashboard loading
+
+async function initializeDashboard() {
+
+    await loadStatus();
+    await loadHistory();
+    await loadMonitoredFiles();
+
+    await scanFiles();
+}
+
+
+// Start dashboard
+
+initializeDashboard();
+
+
+// Automatic scan every 10 seconds
+
+setInterval(scanFiles, 10000);
 
 </script>
 
