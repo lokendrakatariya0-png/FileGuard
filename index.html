@@ -2,327 +2,919 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FileGuard | Security Dashboard</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FileGuard | Security Operations Center</title>
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #0b1120;
-            color: #e5e7eb;
-            padding: 30px;
-        }
+<style>
+:root {
+    --bg: #080d19;
+    --sidebar: #0b1221;
+    --panel: #111b2d;
+    --panel2: #152239;
+    --border: #22314a;
+    --text: #edf4ff;
+    --muted: #8292aa;
+    --blue: #528bff;
+    --cyan: #36d9e8;
+    --purple: #a78bfa;
+    --green: #35d49a;
+    --red: #ff667d;
+    --orange: #ffb454;
+}
 
-        .container {
-            max-width: 1200px;
-            margin: auto;
-        }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 30px;
-        }
+body {
+    background:
+        radial-gradient(ellipse at 75% 0%, rgba(48, 91, 170, .13), transparent 38%),
+        var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+}
 
-        h1 {
-            font-size: 32px;
-            color: #60a5fa;
-        }
+button, select {
+    font: inherit;
+}
 
-        .subtitle {
-            color: #94a3b8;
-            margin-top: 6px;
-        }
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
 
-        .active {
-            color: #4ade80;
-            background: #123524;
-            padding: 10px 15px;
-            border-radius: 20px;
-            font-size: 13px;
-        }
+/* Sidebar */
 
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 18px;
-            margin-bottom: 25px;
-        }
+.sidebar {
+    width: 245px;
+    background: rgba(11, 18, 33, .96);
+    border-right: 1px solid var(--border);
+    padding: 28px 18px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+}
 
-        .card, .panel {
-            background: #151f32;
-            border: 1px solid #263449;
-            border-radius: 12px;
-            padding: 22px;
-        }
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 9px 35px;
+}
 
-        .card h3 {
-            color: #94a3b8;
-            font-size: 14px;
-            margin-bottom: 14px;
-        }
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #2563eb, #19c5d8);
+    font-size: 22px;
+    box-shadow: 0 5px 25px rgba(37, 99, 235, .3);
+}
 
-        .number {
-            font-size: 32px;
-            font-weight: bold;
-        }
+.brand h2 {
+    font: 700 21px 'Space Grotesk', sans-serif;
+    letter-spacing: -.7px;
+}
 
-        .blue { color: #60a5fa; }
-        .red { color: #f87171; }
-        .orange { color: #fbbf24; }
-        .green { color: #4ade80; }
+.brand small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1.6px;
+    margin-top: 3px;
+}
 
-        .actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 25px;
-        }
+.nav-label {
+    color: #63738d;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    padding: 0 12px;
+    margin: 8px 0 12px;
+}
 
-        button {
-            border: none;
-            padding: 12px 20px;
-            border-radius: 7px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-        }
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    color: #9cabc0;
+    text-decoration: none;
+    padding: 13px 14px;
+    border-radius: 9px;
+    margin-bottom: 5px;
+    font-size: 13px;
+    transition: .2s;
+}
 
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
+.nav-link:hover, .nav-link.active {
+    background: linear-gradient(90deg, rgba(64, 126, 255, .19), rgba(54, 217, 232, .06));
+    color: #78b8ff;
+}
 
-        .scan-btn {
-            background: #2563eb;
-            color: white;
-        }
+.nav-icon {
+    font-size: 17px;
+    width: 20px;
+    text-align: center;
+}
 
-        .baseline-btn {
-            background: #263449;
-            color: white;
-            border: 1px solid #475569;
-        }
+.sidebar-bottom {
+    margin-top: auto;
+}
 
-        button:hover:not(:disabled) {
-            opacity: 0.85;
-        }
+.monitor-status {
+    background: #101f2b;
+    border: 1px solid #1e453e;
+    border-radius: 11px;
+    padding: 15px;
+}
 
-        .panel {
-            margin-bottom: 25px;
-        }
+.status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 7px;
+    box-shadow: 0 0 10px var(--green);
+}
 
-        .panel h2 {
-            font-size: 19px;
-            margin-bottom: 18px;
-        }
+.monitor-status strong {
+    font-size: 12px;
+}
 
-        .event {
-            background: #0d1728;
-            border-left: 4px solid #64748b;
-            border-radius: 6px;
-            padding: 14px;
-            margin-bottom: 10px;
-            overflow-wrap: anywhere;
-        }
+.monitor-status p {
+    color: var(--muted);
+    font-size: 11px;
+    margin: 9px 0 0;
+}
 
-        .event strong {
-            margin-right: 5px;
-        }
+/* Main content */
 
-        .event-time {
-            display: block;
-            color: #94a3b8;
-            font-size: 12px;
-            margin-top: 8px;
-        }
+.main {
+    margin-left: 245px;
+    width: calc(100% - 245px);
+    padding: 30px 38px 40px;
+    max-width: 1700px;
+}
 
-        .history-item {
-            color: #cbd5e1;
-            background: #0d1728;
-            padding: 11px;
-            border-radius: 6px;
-            margin-bottom: 8px;
-            font-size: 13px;
-            overflow-wrap: anywhere;
-        }
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 30px;
+}
 
-        .system-info p {
-            color: #cbd5e1;
-            margin: 12px 0;
-        }
+.page-title h1 {
+    font: 700 27px 'Space Grotesk', sans-serif;
+    letter-spacing: -.7px;
+}
 
-        .muted {
-            color: #94a3b8;
-        }
+.page-title p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 7px;
+}
 
-        .message {
-            color: #94a3b8;
-            padding: 12px 0;
-        }
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
 
-        footer {
-            text-align: center;
-            color: #64748b;
-            padding: 20px;
-            font-size: 12px;
-        }
+.live-badge {
+    border: 1px solid #245a4c;
+    background: rgba(53, 212, 154, .08);
+    color: var(--green);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
 
-        @media (max-width: 800px) {
-            .stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
+.scan-button {
+    background: linear-gradient(110deg, #3478f6, #397de8);
+    color: white;
+    border: 0;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 5px 18px rgba(52, 120, 246, .2);
+    transition: .2s;
+}
 
-        @media (max-width: 480px) {
-            body {
-                padding: 15px;
-            }
+.scan-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(52, 120, 246, .35);
+}
 
-            .stats {
-                grid-template-columns: 1fr;
-            }
+.scan-button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+}
 
-            h1 {
-                font-size: 26px;
-            }
-        }
-    </style>
+.baseline-button {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: #c6d4e8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.baseline-button:hover {
+    border-color: var(--blue);
+    color: white;
+}
+
+/* Overview */
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.section-heading h2 {
+    font: 600 16px 'Space Grotesk', sans-serif;
+}
+
+.section-heading span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: linear-gradient(145deg, #142139, #101a2b);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 21px;
+    position: relative;
+    overflow: hidden;
+    transition: .2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    border-color: #3a5275;
+}
+
+.stat-card::after {
+    content: "";
+    position: absolute;
+    width: 95px;
+    height: 95px;
+    border-radius: 50%;
+    right: -35px;
+    top: -40px;
+    background: var(--glow);
+    filter: blur(35px);
+    opacity: .22;
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 21px;
+}
+
+.stat-icon {
+    width: 39px;
+    height: 39px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--icon-bg);
+    font-size: 19px;
+}
+
+.stat-label {
+    color: #9aabc2;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.stat-value {
+    font: 700 32px 'Space Grotesk', sans-serif;
+    color: var(--stat-color);
+}
+
+.stat-note {
+    color: #71839d;
+    font-size: 10px;
+    margin-top: 7px;
+}
+
+/* Panels */
+
+.panel {
+    background: linear-gradient(145deg, #111d30, #0e1829);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 22px;
+    margin-bottom: 22px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 19px;
+}
+
+.panel-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.panel-title h2 {
+    font: 600 15px 'Space Grotesk', sans-serif;
+}
+
+.panel-title span {
+    font-size: 17px;
+}
+
+.filter-select {
+    background: #0b1525;
+    color: #b9c9df;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    outline: none;
+    font-size: 11px;
+}
+
+/* Events */
+
+.event-list {
+    display: grid;
+    gap: 10px;
+}
+
+.event {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: #0c1728;
+    border: 1px solid #1d2c42;
+    border-radius: 9px;
+    padding: 14px;
+    transition: .2s;
+}
+
+.event:hover {
+    border-color: #344c6b;
+}
+
+.event-icon {
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+}
+
+.event-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.event-name {
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.event-detail {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.event-time {
+    color: #70819a;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.severity {
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+
+.high {
+    color: var(--red);
+    background: rgba(255, 102, 125, .12);
+}
+
+.medium {
+    color: var(--orange);
+    background: rgba(255, 180, 84, .12);
+}
+
+.safe {
+    color: var(--green);
+    background: rgba(53, 212, 154, .12);
+}
+
+.high-icon {
+    background: rgba(255, 102, 125, .12);
+}
+
+.medium-icon {
+    background: rgba(255, 180, 84, .12);
+}
+
+.safe-icon {
+    background: rgba(53, 212, 154, .12);
+}
+
+.empty {
+    text-align: center;
+    padding: 28px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Files table */
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 500px;
+}
+
+th {
+    color: #8498b5;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-align: left;
+    padding: 13px;
+    border-bottom: 1px solid var(--border);
+}
+
+td {
+    padding: 15px 13px;
+    border-bottom: 1px solid #1b293d;
+    font-size: 11px;
+    color: #c5d4e8;
+}
+
+tr:last-child td {
+    border-bottom: 0;
+}
+
+.file-name {
+    font-weight: 600;
+    color: #e0ebfa;
+}
+
+.hash {
+    font-family: Consolas, monospace;
+    color: #58d8bd;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+}
+
+.file-status {
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* History */
+
+.history-list {
+    display: grid;
+    gap: 9px;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #0c1728;
+    border: 1px solid #1d2c42;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 11px;
+    color: #b9c9df;
+    overflow-wrap: anywhere;
+}
+
+.history-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--cyan);
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 9px rgba(54, 217, 232, .5);
+}
+
+/* System info */
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.info-item {
+    background: #0c1728;
+    border: 1px solid #1d2c42;
+    border-radius: 9px;
+    padding: 15px;
+}
+
+.info-item small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    margin-bottom: 8px;
+}
+
+.info-item strong {
+    font-size: 12px;
+    color: #dce9f9;
+}
+
+.footer {
+    color: #586a84;
+    text-align: center;
+    padding: 20px 0 5px;
+    font-size: 10px;
+}
+
+/* Responsive */
+
+@media (max-width: 1050px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .main {
+        padding: 25px 22px;
+    }
+}
+
+@media (max-width: 700px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        padding: 15px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .layout {
+        display: block;
+    }
+
+    .brand {
+        padding: 0 5px 12px;
+    }
+
+    .nav-label, .sidebar-bottom {
+        display: none;
+    }
+
+    .sidebar nav {
+        display: flex;
+        overflow-x: auto;
+        gap: 5px;
+    }
+
+    .nav-link {
+        white-space: nowrap;
+        padding: 9px 11px;
+        margin: 0;
+    }
+
+    .main {
+        margin-left: 0;
+        width: 100%;
+        padding: 22px 15px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+    }
+
+    .top-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 430px) {
+    .stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 15px;
+    }
+
+    .stat-value {
+        font-size: 26px;
+    }
+
+    .event {
+        flex-wrap: wrap;
+    }
+
+    .event-time {
+        width: 100%;
+        padding-left: 48px;
+    }
+}
+</style>
 </head>
 
 <body>
 
-<div class="container">
+<div class="layout">
 
-    <header>
-        <div>
-            <h1>🛡️ FileGuard</h1>
-            <p class="subtitle">File Integrity Monitoring System</p>
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">🛡️</div>
+            <div>
+                <h2>FileGuard</h2>
+                <small>SECURITY CENTER</small>
+            </div>
         </div>
 
-        <div class="active">
-            ● Automatic Monitoring Active
-        </div>
-    </header>
+        <div class="nav-label">WORKSPACE</div>
 
-    <section class="stats">
+        <nav>
+            <a href="#overview" class="nav-link active">
+                <span class="nav-icon">▦</span> Overview
+            </a>
+            <a href="#security-events" class="nav-link">
+                <span class="nav-icon">◈</span> Security Events
+            </a>
+            <a href="#monitored-files" class="nav-link">
+                <span class="nav-icon">▤</span> Monitored Files
+            </a>
+            <a href="#event-history" class="nav-link">
+                <span class="nav-icon">◷</span> Event History
+            </a>
+            <a href="#system-info" class="nav-link">
+                <span class="nav-icon">⚙</span> System Info
+            </a>
+        </nav>
 
-        <div class="card">
-            <h3>Total Monitored Files</h3>
-            <div class="number blue" id="totalFiles">0</div>
-        </div>
-
-        <div class="card">
-            <h3>Modified Files</h3>
-            <div class="number red" id="modifiedFiles">0</div>
-        </div>
-
-        <div class="card">
-            <h3>New Files</h3>
-            <div class="number orange" id="newFiles">0</div>
-        </div>
-
-        <div class="card">
-            <h3>Deleted Files</h3>
-            <div class="number green" id="deletedFiles">0</div>
-        </div>
-
-    </section>
-
-    <div class="actions">
-        <button class="scan-btn" id="scanButton" onclick="scanFiles()">
-            🔍 Scan Now
-        </button>
-
-        <button class="baseline-btn" onclick="createBaseline()">
-            Create Baseline
-        </button>
-    </div>
-
-    <section class="panel">
-        <h2>Security Events</h2>
-
-        <div style="margin-bottom: 15px;">
-            <label for="severityFilter">Filter Events: </label>
-
-            <select id="severityFilter"
-                    onchange="filterEvents()"
-                    style="padding: 9px; background: #0d1728;
-                    color: white; border: 1px solid #475569;
-                    border-radius: 6px;">
-
-                <option value="ALL">All Events</option>
-                <option value="HIGH">High Risk</option>
-                <option value="MEDIUM">Medium Risk</option>
-                <option value="SAFE">Safe Events</option>
-
-            </select>
+        <div class="sidebar-bottom">
+            <div class="monitor-status">
+                <strong><span class="status-dot"></span>Monitoring Active</strong>
+                <p>Automatic file integrity monitoring is running.</p>
+            </div>
         </div>
 
-        <div id="events">
-            <p class="message">Loading security events...</p>
-        </div>
+    </aside>
 
-        <p class="muted" id="scanTime">Last scan: Waiting...</p>
-    </section>
 
-    <section class="panel">
-        <h2>📁 Monitored Files</h2>
+    <main class="main">
 
-        <p class="muted" id="fileCount">Loading files...</p>
+        <header class="topbar">
+            <div class="page-title">
+                <h1>Security Overview</h1>
+                <p>Monitor file integrity and detect suspicious changes.</p>
+            </div>
 
-        <div style="overflow-x: auto; margin-top: 15px;">
-            <table style="width: 100%; border-collapse: collapse; text-align: left;">
-                <thead>
-                    <tr style="color: #60a5fa; border-bottom: 1px solid #475569;">
-                        <th style="padding: 12px;">File Name</th>
-                        <th style="padding: 12px;">SHA-256 Hash</th>
-                    </tr>
-                </thead>
+            <div class="top-actions">
+                <span class="live-badge">● SYSTEM ONLINE</span>
 
-                <tbody id="fileList">
-                    <tr>
-                        <td colspan="2" style="padding: 12px;">
-                            Loading...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
+                <button class="baseline-button" onclick="createBaseline()">
+                    + Create Baseline
+                </button>
 
-    <section class="panel">
-        <h2>Security Event History</h2>
+                <button class="scan-button" id="scanButton" onclick="scanFiles()">
+                    ↻ Scan Now
+                </button>
+            </div>
+        </header>
 
-        <div id="history">
-            <p class="message">Loading event history...</p>
-        </div>
-    </section>
 
-    <section class="panel system-info">
-        <h2>System Information</h2>
+        <section id="overview">
 
-        <p>Monitoring Folder: <strong>monitored_files</strong></p>
-        <p>Hash Algorithm: <strong>SHA-256</strong></p>
-        <p>Detection: <strong>Modified, New and Deleted Files</strong></p>
-        <p>Automatic Scan Interval: <strong>10 Seconds</strong></p>
-    </section>
+            <div class="section-heading">
+                <h2>Dashboard Overview</h2>
+                <span>Live monitoring statistics</span>
+            </div>
 
-    <footer>
-        FileGuard | File Integrity Monitoring System
-    </footer>
+            <div class="stats">
 
+                <div class="stat-card"
+                     style="--stat-color:#65a3ff;--glow:#3478f6;--icon-bg:rgba(82,139,255,.14)">
+                    <div class="stat-top">
+                        <span class="stat-label">Total Monitored Files</span>
+                        <span class="stat-icon">📁</span>
+                    </div>
+                    <div class="stat-value" id="totalFiles">0</div>
+                    <div class="stat-note">Files currently monitored</div>
+                </div>
+
+                <div class="stat-card"
+                     style="--stat-color:#ff7188;--glow:#ff667d;--icon-bg:rgba(255,102,125,.13)">
+                    <div class="stat-top">
+                        <span class="stat-label">Modified Files</span>
+                        <span class="stat-icon">⚠️</span>
+                    </div>
+                    <div class="stat-value" id="modifiedFiles">0</div>
+                    <div class="stat-note">Changes from baseline</div>
+                </div>
+
+                <div class="stat-card"
+                     style="--stat-color:#ffbf69;--glow:#ffb454;--icon-bg:rgba(255,180,84,.13)">
+                    <div class="stat-top">
+                        <span class="stat-label">New Files</span>
+                        <span class="stat-icon">✨</span>
+                    </div>
+                    <div class="stat-value" id="newFiles">0</div>
+                    <div class="stat-note">Newly detected files</div>
+                </div>
+
+                <div class="stat-card"
+                     style="--stat-color:#42dba7;--glow:#35d49a;--icon-bg:rgba(53,212,154,.13)">
+                    <div class="stat-top">
+                        <span class="stat-label">Deleted Files</span>
+                        <span class="stat-icon">🗑️</span>
+                    </div>
+                    <div class="stat-value" id="deletedFiles">0</div>
+                    <div class="stat-note">Missing baseline files</div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <section class="panel" id="security-events">
+
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>🚨</span>
+                    <h2>Security Events</h2>
+                </div>
+
+                <select class="filter-select"
+                        id="severityFilter"
+                        onchange="filterEvents()">
+                    <option value="ALL">All Events</option>
+                    <option value="HIGH">High Risk</option>
+                    <option value="MEDIUM">Medium Risk</option>
+                    <option value="SAFE">Safe Events</option>
+                </select>
+            </div>
+
+            <div class="event-list" id="events">
+                <div class="empty">Loading security events...</div>
+            </div>
+
+            <div class="event-detail" id="scanTime" style="margin-top:17px;">
+                Last scan: Waiting...
+            </div>
+
+        </section>
+
+
+        <section class="panel" id="monitored-files">
+
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>📂</span>
+                    <h2>Monitored Files</h2>
+                </div>
+                <span class="event-detail" id="fileCount">Loading files...</span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th>SHA-256 Checksum</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="fileList">
+                        <tr>
+                            <td colspan="3">Loading files...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+
+        <section class="panel" id="event-history">
+
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>📜</span>
+                    <h2>Security Event History</h2>
+                </div>
+                <span class="event-detail">Latest 50 records</span>
+            </div>
+
+            <div class="history-list" id="history">
+                <div class="empty">Loading event history...</div>
+            </div>
+
+        </section>
+
+
+        <section class="panel" id="system-info">
+
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>⚙️</span>
+                    <h2>System Information</h2>
+                </div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <small>MONITORING DIRECTORY</small>
+                    <strong>monitored_files</strong>
+                </div>
+
+                <div class="info-item">
+                    <small>HASH ALGORITHM</small>
+                    <strong>SHA-256</strong>
+                </div>
+
+                <div class="info-item">
+                    <small>AUTOMATIC SCAN INTERVAL</small>
+                    <strong>10 Seconds</strong>
+                </div>
+            </div>
+
+        </section>
+
+
+        <footer class="footer">
+            FILEGUARD · FILE INTEGRITY MONITORING SYSTEM · SECURITY DASHBOARD
+        </footer>
+
+    </main>
 </div>
+
 
 <script>
 
@@ -338,7 +930,8 @@ function displayEvents(events) {
     container.replaceChildren();
 
     if (!events || events.length === 0) {
-        container.textContent = "No security events found.";
+        container.innerHTML =
+            '<div class="empty">No security events found.</div>';
         return;
     }
 
@@ -347,49 +940,63 @@ function displayEvents(events) {
         const item = document.createElement("div");
         item.className = "event";
 
-        const severity = document.createElement("strong");
-        severity.textContent = "[" + event.severity + "] ";
+        const severity = event.severity || "SAFE";
 
-        const message = document.createElement("span");
-        message.textContent = event.event + " - " + event.file;
+        const icon = document.createElement("div");
+        icon.className = "event-icon " +
+            (severity === "HIGH" ? "high-icon" :
+             severity === "MEDIUM" ? "medium-icon" : "safe-icon");
 
-        const time = document.createElement("span");
+        icon.textContent =
+            severity === "HIGH" ? "⚠" :
+            severity === "MEDIUM" ? "✦" : "✓";
+
+        const content = document.createElement("div");
+        content.className = "event-content";
+
+        const name = document.createElement("div");
+        name.className = "event-name";
+        name.textContent = event.event + " — " + event.file;
+
+        const detail = document.createElement("div");
+        detail.className = "event-detail";
+        detail.textContent = "File integrity monitoring event";
+
+        content.appendChild(name);
+        content.appendChild(detail);
+
+        const time = document.createElement("div");
         time.className = "event-time";
-        time.textContent = "Event Time: " +
-            (event.timestamp || "Unavailable");
+        time.textContent = event.timestamp || "";
 
-        item.appendChild(severity);
-        item.appendChild(message);
+        const badge = document.createElement("span");
+        badge.className = "severity " +
+            (severity === "HIGH" ? "high" :
+             severity === "MEDIUM" ? "medium" : "safe");
+        badge.textContent = severity;
+
+        item.appendChild(icon);
+        item.appendChild(content);
+        item.appendChild(badge);
         item.appendChild(time);
-
-        if (event.severity === "HIGH") {
-            item.style.borderLeftColor = "#ef4444";
-            severity.style.color = "#f87171";
-        } else if (event.severity === "MEDIUM") {
-            item.style.borderLeftColor = "#f59e0b";
-            severity.style.color = "#fbbf24";
-        } else {
-            item.style.borderLeftColor = "#22c55e";
-            severity.style.color = "#4ade80";
-        }
 
         container.appendChild(item);
     });
 }
 
 
-// Filter security events
+// Filter events
 
 function filterEvents() {
 
     const selected =
         document.getElementById("severityFilter").value;
 
-    const filteredEvents = selected === "ALL"
+    const filtered = selected === "ALL"
         ? allEvents
         : allEvents.filter(event => event.severity === selected);
 
-    displayEvents(filteredEvents);
+    displayEvents(filtered);
 }
 
 
@@ -412,38 +1019,40 @@ async function loadMonitoredFiles() {
         fileList.replaceChildren();
 
         fileCount.textContent =
-            "Total monitored files: " + data.total_files;
+            "Total: " + data.total_files + " files";
 
         if (!data.files || data.files.length === 0) {
-            fileList.textContent = "No monitored files found.";
+            fileList.innerHTML =
+                '<tr><td colspan="3">No monitored files found.</td></tr>';
             return;
         }
 
         data.files.forEach(file => {
 
             const row = document.createElement("tr");
-            row.style.borderBottom = "1px solid #263449";
 
             const name = document.createElement("td");
-            name.style.padding = "12px";
-            name.textContent = file.name;
+            name.className = "file-name";
+            name.textContent = "📄 " + file.name;
 
             const hash = document.createElement("td");
-            hash.style.padding = "12px";
-            hash.style.color = "#4ade80";
-            hash.style.fontSize = "12px";
-            hash.style.overflowWrap = "anywhere";
+            hash.className = "hash";
             hash.textContent = file.sha256;
+
+            const status = document.createElement("td");
+            status.className = "file-status";
+            status.textContent = "● MONITORED";
 
             row.appendChild(name);
             row.appendChild(hash);
+            row.appendChild(status);
 
             fileList.appendChild(row);
         });
 
     } catch (error) {
 
-        fileCount.textContent = "Unable to load monitored files.";
+        fileCount.textContent = "Unable to load files";
         fileList.textContent = error.message;
 
         console.error("File loading error:", error);
@@ -483,7 +1092,7 @@ async function loadStatus() {
 }
 
 
-// Load security event history
+// Load event history
 
 async function loadHistory() {
 
@@ -501,7 +1110,8 @@ async function loadHistory() {
         history.replaceChildren();
 
         if (!data.events || data.events.length === 0) {
-            history.textContent = "No security events recorded.";
+            history.innerHTML =
+                '<div class="empty">No security events recorded.</div>';
             return;
         }
 
@@ -509,7 +1119,15 @@ async function loadHistory() {
 
             const item = document.createElement("div");
             item.className = "history-item";
-            item.textContent = event;
+
+            const dot = document.createElement("span");
+            dot.className = "history-dot";
+
+            const text = document.createElement("span");
+            text.textContent = event;
+
+            item.appendChild(dot);
+            item.appendChild(text);
 
             history.appendChild(item);
         });
@@ -522,7 +1140,7 @@ async function loadHistory() {
 }
 
 
-// Scan monitored files
+// Scan files
 
 async function scanFiles() {
 
@@ -533,7 +1151,6 @@ async function scanFiles() {
     scanInProgress = true;
 
     const button = document.getElementById("scanButton");
-    const events = document.getElementById("events");
 
     button.disabled = true;
     button.textContent = "Scanning...";
@@ -557,31 +1174,31 @@ async function scanFiles() {
         document.getElementById("scanTime").textContent =
             "Last scan: " + data.scan_time;
 
-        // Refresh all dashboard sections after scanning
-
         await loadStatus();
         await loadHistory();
         await loadMonitoredFiles();
 
     } catch (error) {
 
-        events.textContent = "Scan error: " + error.message;
+        document.getElementById("events").textContent =
+            "Scan error: " + error.message;
+
         console.error("Scan error:", error);
 
     } finally {
 
         scanInProgress = false;
         button.disabled = false;
-        button.textContent = "🔍 Scan Now";
+        button.textContent = "↻ Scan Now";
     }
 }
 
 
-// Create a new baseline
+// Create baseline
 
 async function createBaseline() {
 
-    if (!confirm("Create a new baseline for current files?")) {
+    if (!confirm("Create a baseline for the current monitored files?")) {
         return;
     }
 
@@ -594,12 +1211,10 @@ async function createBaseline() {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || "Baseline creation failed");
+            throw new Error(data.message || "Baseline creation failed");
         }
 
-        alert(data.message || "Baseline created successfully");
-
-        // Refresh all dashboard sections after baseline creation
+        alert(data.message || "Baseline created successfully.");
 
         await loadStatus();
         await loadHistory();
@@ -613,14 +1228,13 @@ async function createBaseline() {
 }
 
 
-// Initial dashboard loading
+// Initialize dashboard
 
 async function initializeDashboard() {
 
     await loadStatus();
     await loadHistory();
     await loadMonitoredFiles();
-
     await scanFiles();
 }
 
@@ -630,7 +1244,7 @@ async function initializeDashboard() {
 initializeDashboard();
 
 
-// Automatic scan every 10 seconds
+// Automatic scanning every 10 seconds
 
 setInterval(scanFiles, 10000);
 
