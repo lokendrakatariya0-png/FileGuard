@@ -6,9 +6,6 @@ from datetime import datetime
 
 app = Flask(__name__)
 
-# Prevent duplicate security log entries
-last_logged_events = set()
-
 
 @app.route("/")
 def dashboard():
@@ -60,22 +57,36 @@ def status():
         return jsonify({"error": str(error)}), 500
 
 
-
-
 @app.route("/api/scan", methods=["POST"])
 def scan():
-    global last_logged_events
-
     try:
-        current, modified, added, deleted = get_detection_results()
+        current, scan_complete = monitor.get_file_hashes()
 
-        if current is None:
+        if not scan_complete:
             return jsonify({"error": "Scan incomplete"}), 500
 
-        events = []
-        scan_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        if not monitor.BASELINE_FILE.exists():
+            return jsonify({"error": "No baseline found"}), 400
 
-        for name in sorted(modified):
+        # First scan compares against the original baseline.
+        # Later scans compare against the previous successful scan.
+        previous = monitor.load_last_state()
+
+        if not isinstance(previous, dict):
+            raise ValueError("Invalid previous scan state")
+
+        modified = sorted(
+            name for name in previous.keys() & current.keys()
+            if previous[name] != current[name]
+        )
+
+        added = sorted(current.keys() - previous.keys())
+        deleted = sorted(previous.keys() - current.keys())
+
+        scan_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        events = []
+
+        for name in modified:
             events.append({
                 "file": name,
                 "event": "MODIFIED",
@@ -99,6 +110,15 @@ def scan():
                 "timestamp": scan_time
             })
 
+        # Save state only after a complete successful scan.
+        monitor.save_last_state(current)
+
+        # Log only newly detected changes.
+        for event in events:
+            monitor.log_event(
+                f"[{event['event']}] {event['file']}"
+            )
+
         if not events:
             events.append({
                 "file": "-",
@@ -107,19 +127,6 @@ def scan():
                 "timestamp": scan_time
             })
 
-        current_events = {
-            f"[{event['event']}] {event['file']}"
-            for event in events
-            if event["severity"] != "SAFE"
-        }
-
-        new_events = current_events - last_logged_events
-
-        for event in sorted(new_events):
-            monitor.log_event(event)
-
-        last_logged_events = current_events
-
         return jsonify({
             "events": events,
             "scan_time": scan_time
@@ -127,7 +134,6 @@ def scan():
 
     except (OSError, json.JSONDecodeError, ValueError) as error:
         return jsonify({"error": str(error)}), 500
-
 
 
 @app.route("/api/baseline", methods=["POST"])
@@ -148,6 +154,9 @@ def baseline():
         with open(monitor.BASELINE_FILE, "w", encoding="utf-8") as file:
             json.dump(hashes, file, indent=4)
 
+        # Reset previous state to the newly created baseline.
+        monitor.save_last_state(hashes)
+
         monitor.log_event("[BASELINE CREATED]")
 
         return jsonify({
@@ -157,6 +166,7 @@ def baseline():
 
     except OSError as error:
         return jsonify({"message": str(error)}), 500
+
 
 @app.route("/api/files")
 def monitored_files():
