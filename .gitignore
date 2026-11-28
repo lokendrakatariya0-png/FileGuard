@@ -1,0 +1,14 @@
+# Runtime files
+baseline.json
+security.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+
+# Editor settings
+.vscode/
