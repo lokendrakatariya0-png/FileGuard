@@ -1,3 +1,4 @@
+
 import hashlib
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ PROJECT_FOLDER = Path(__file__).resolve().parent
 TARGET_FOLDER = PROJECT_FOLDER / "monitored_files"
 BASELINE_FILE = PROJECT_FOLDER / "baseline.json"
 LOG_FILE = PROJECT_FOLDER / "security.log"
+LAST_STATE_FILE = PROJECT_FOLDER / "last_state.json"
 
 
 def calculate_hash(file_path):
@@ -61,8 +63,36 @@ def get_file_hashes():
     return hashes, scan_complete
 
 
+def load_last_state():
+    """Load the previous scan state, or use baseline for the first scan."""
+
+    if LAST_STATE_FILE.exists():
+        with open(LAST_STATE_FILE, "r", encoding="utf-8") as file:
+            state = json.load(file)
+    else:
+        with open(BASELINE_FILE, "r", encoding="utf-8") as file:
+            state = json.load(file)
+
+    if not isinstance(state, dict):
+        raise ValueError("Invalid last scan state.")
+
+    return state
+
+
+def save_last_state(hashes):
+    """Save the latest successfully scanned file state."""
+
+    temporary_file = LAST_STATE_FILE.with_suffix(".tmp")
+
+    with open(temporary_file, "w", encoding="utf-8") as file:
+        json.dump(hashes, file, indent=4)
+
+    temporary_file.replace(LAST_STATE_FILE)
+
+
 def create_baseline():
     """Create a baseline without overwriting an existing one."""
+
     if BASELINE_FILE.exists():
         print("Baseline already exists. It will not be overwritten.")
         print("Delete baseline.json manually only to create a fresh baseline.")
@@ -86,7 +116,8 @@ def create_baseline():
 
 
 def scan_files():
-    """Detect modified, new, and deleted files."""
+    """Detect modified, new, and deleted files against the baseline."""
+
     if not BASELINE_FILE.exists():
         print("No baseline found. Create one first.")
         return
@@ -174,4 +205,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    #ok
